@@ -1,0 +1,6 @@
+{
+  "name": "한국형 B2B 세일즈 전화 스크립트 생성기",
+  "description": "한국 B2B 전화 영업 특성에 최적화된 세일즈 스크립트 생성 및 실전 콜 모드 연습 애플리케이션",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
