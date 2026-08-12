@@ -8,6 +8,7 @@ import { HistoryList } from './components/HistoryList';
 import { RefinementDrawer } from './components/RefinementDrawer';
 import { GeneratedScript, ScriptInputData } from './types';
 import { parseScriptMarkdown } from './utils/scriptParser';
+import { verifyGeminiKey, generateScriptApi } from './lib/geminiClient';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'landing' | 'input' | 'document' | 'teleprompter' | 'history'>('landing');
@@ -20,23 +21,17 @@ export default function App() {
   const [userApiKey, setUserApiKey] = useState<string>('');
   const [isKeyVerified, setIsKeyVerified] = useState<boolean>(false);
 
-  // Verify API Key with backend
+  // Verify API Key with backend or client fallback
   const handleVerifyAndSaveApiKey = async (keyToVerify: string): Promise<boolean> => {
     try {
-      const response = await fetch('/api/verify-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: keyToVerify }),
-      });
-
-      const data = await response.json();
-      if (response.ok && data.valid) {
+      const isValid = await verifyGeminiKey(keyToVerify);
+      if (isValid) {
         setUserApiKey(keyToVerify);
         setIsKeyVerified(true);
         return true;
       } else {
         setIsKeyVerified(false);
-        throw new Error(data.error || 'Gemini API Key 유효성 검증 실패');
+        throw new Error('Gemini API Key 유효성 검증 실패');
       }
     } catch (err: any) {
       setIsKeyVerified(false);
@@ -95,24 +90,7 @@ export default function App() {
     setIsLoading(true);
     setActiveTab('input'); // Switch to input view so user sees loading state if from landing
     try {
-      const response = await fetch('/api/generate-script', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          ...(userApiKey ? { 'x-gemini-api-key': userApiKey } : {})
-        },
-        body: JSON.stringify({
-          ...inputs,
-          apiKey: userApiKey,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || '세일즈 스크립트 생성에 실패했습니다.');
-      }
-
-      const markdown = data.script;
+      const markdown = await generateScriptApi(inputs, userApiKey);
       const parsed = parseScriptMarkdown(markdown);
 
       const newScript: GeneratedScript = {

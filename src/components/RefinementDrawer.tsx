@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScriptInputData } from '../types';
 import { Edit3, Sparkles, X, ArrowRight, MessageSquare, History } from 'lucide-react';
+import { refineScriptApi } from '../lib/geminiClient';
 
 interface RefinementDrawerProps {
   isOpen: boolean;
@@ -38,26 +39,8 @@ export const RefinementDrawer: React.FC<RefinementDrawerProps> = ({
 
     setIsLoading(true);
     try {
-      const response = await fetch('/api/refine-script', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          ...(userApiKey ? { 'x-gemini-api-key': userApiKey } : {})
-        },
-        body: JSON.stringify({
-          currentScript,
-          userFeedback: feedback,
-          inputs,
-          apiKey: userApiKey,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || '수정 요청 실패');
-      }
-
-      onRefineSuccess(data.script);
+      const refinedScript = await refineScriptApi(currentScript, feedback, inputs, userApiKey);
+      onRefineSuccess(refinedScript);
       setFeedback('');
       onClose();
     } catch (err: any) {
